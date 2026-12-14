@@ -68,7 +68,6 @@ export function buildBoxAndButton(): [HTMLDivElement, HTMLButtonElement] {
   const button = createElement("button", buttonLabel, {
     id: TALK_BUTTON_ID,
     "aria-busy": "false",
-    // class: "button button-solid-norm",
     class: "button-underline button-medium button-underline-norm",
   }) as HTMLButtonElement;
 
