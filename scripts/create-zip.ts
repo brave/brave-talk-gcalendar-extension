@@ -1,51 +1,30 @@
-import { unlink, rename } from "node:fs/promises";
+import { readdir, rename, rm } from "node:fs/promises";
 import { createWriteStream, existsSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ZipArchive } from "archiver";
+import { pipeline } from "node:stream/promises";
+import { zipFiles } from "node:zlib";
 import packageJson from "../package.json" with { type: "json" };
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const version = packageJson.version;
 const distDir = join(__dirname, "..", "dist");
 const outputPath = join(__dirname, "..", `${version}.zip`);
-const tempOutputPath = join(__dirname, "..", `${version}.zip.tmp`);
+const tempOutputPath = `${outputPath}.tmp`;
 
-async function unlinkIfExists(path: string) {
-  if (existsSync(path)) {
-    await unlink(path);
-    console.log(`Cleaned up ${path}`);
-    return true;
-  }
+// zipFiles() does not walk directories, so list every file as a
+// [sourcePath, entryName] pair. Entry names use forward slashes.
+async function listFiles(root: string): Promise<[string, string][]> {
+  const entries = await readdir(root, { recursive: true, withFileTypes: true });
 
-  return false;
-}
-
-async function onStreamClose(archive: ZipArchive) {
-  try {
-    await unlinkIfExists(outputPath);
-    await rename(tempOutputPath, outputPath);
-    console.log(`✅ Created ${version}.zip (${archive.pointer()} total bytes)`);
-  } catch (error) {
-    console.error("Error finalizing zip file:", error);
-    await unlinkIfExists(tempOutputPath);
-    process.exit(1);
-  }
-}
-
-function onArchiveWarning(err: Error & { code?: string }) {
-  if (err.code === "ENOENT") {
-    console.warn("Warning:", err);
-    return;
-  }
-
-  throw err;
-}
-
-async function onArchiveError(err: Error) {
-  console.error("Archive error:", err);
-  await unlinkIfExists(tempOutputPath);
-  throw err;
+  return entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => {
+      const sourcePath = join(entry.parentPath, entry.name);
+      const entryName = relative(root, sourcePath).split(sep).join("/");
+      return [sourcePath, entryName] as [string, string];
+    })
+    .sort(([, a], [, b]) => a.localeCompare(b));
 }
 
 async function createZip() {
@@ -56,18 +35,20 @@ async function createZip() {
     process.exit(1);
   }
 
-  await unlinkIfExists(tempOutputPath);
+  const files = await listFiles(distDir);
 
-  const output = createWriteStream(tempOutputPath);
-  const archive = new ZipArchive({ zlib: { level: 9 } });
+  try {
+    await pipeline(zipFiles(files), createWriteStream(tempOutputPath));
+    await rename(tempOutputPath, outputPath);
+  } catch (error) {
+    await rm(tempOutputPath, { force: true });
+    throw error;
+  }
 
-  archive.on("error", onArchiveError);
-  archive.on("warning", onArchiveWarning);
-  output.on("close", () => onStreamClose(archive));
-
-  archive.pipe(output);
-  archive.directory(distDir, false);
-  archive.finalize();
+  console.log(`✅ Created ${version}.zip (${files.length} files)`);
 }
 
-createZip().catch(console.error);
+createZip().catch((error) => {
+  console.error("Error creating zip file:", error);
+  process.exit(1);
+});
