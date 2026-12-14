@@ -50,7 +50,7 @@ export function isProtonCalendar(address?: string): boolean {
 
 export function buildBoxAndButton(): [HTMLDivElement, HTMLButtonElement] {
   const containerAttrs = {
-    class: "flex flex-nowrap flex-align-items-start mb-4 form--icon-labels",
+    class: "flex flex-nowrap items-center mb-4 form--icon-labels",
   };
 
   const labelAttrs = {
@@ -59,7 +59,7 @@ export function buildBoxAndButton(): [HTMLDivElement, HTMLButtonElement] {
   };
 
   const iconAttrs = {
-    class: "icon-16p",
+    class: "icon-size-4",
     src: TALK_ICON_URL,
     alt: chrome.i18n.getMessage("iconAltText"),
   };
@@ -68,7 +68,8 @@ export function buildBoxAndButton(): [HTMLDivElement, HTMLButtonElement] {
   const button = createElement("button", buttonLabel, {
     id: TALK_BUTTON_ID,
     "aria-busy": "false",
-    class: "button button-solid-norm",
+    // class: "button button-solid-norm",
+    class: "button-underline button-medium button-underline-norm",
   }) as HTMLButtonElement;
 
   // prettier-ignore
@@ -77,7 +78,7 @@ export function buildBoxAndButton(): [HTMLDivElement, HTMLButtonElement] {
       ["img", iconAttrs],
       ["span", buttonLabel, { class: "sr-only" }],
     ]],
-    ["div", { class: "flex-item-fluid" }, [
+    ["div", { class: "flex-1" }, [
       button
     ]],
   ]) as HTMLDivElement;
