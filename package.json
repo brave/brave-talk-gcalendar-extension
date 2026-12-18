@@ -33,7 +33,7 @@
     "@types/chrome": "0.2.9",
     "@types/node": "26.6.12",
     "husky": "9.1.7",
-    "prettier": "3.9.6",
+    "prettier": "3.10.3",
     "puppeteer-core": "25.19.0",
     "typescript": "7.0.2",
     "webpack": "5.110.3",
