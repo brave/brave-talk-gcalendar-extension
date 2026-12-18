@@ -30,7 +30,7 @@
     "node": ">=26.8"
   },
   "devDependencies": {
-    "@types/chrome": "0.2.9",
+    "@types/chrome": "0.3.10",
     "@types/node": "26.6.12",
     "husky": "9.1.7",
     "prettier": "3.9.6",
